@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مُذكّر جلسات المحكمة والمستجدات</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --accent: #1e3a5f;
+      --accent-2: #b45309;
+      --border: #d1d5db;
+      --danger: #991b1b;
+      --ok: #065f46;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Tahoma", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    .container {
+      max-width: 1220px;
+      margin: 20px auto;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      .container { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; color: var(--accent); }
+    .section-title {
+      font-size: 0.88rem;
+      font-weight: bold;
+      color: var(--accent);
+      margin: 10px 0 6px;
+      padding-bottom: 3px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 3px; }
+    input, textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      margin-bottom: 8px;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 8px 14px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+    }
+    button.secondary { background: #e5e7eb; color: var(--ink); }
+    button.warn { background: var(--accent-2); }
+    button.danger { background: var(--danger); }
+    .case-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: #fafafa;
+    }
+    .case-item.active {
+      border-color: var(--accent);
+      background: #eef4fa;
+    }
+    .meta { font-size: 0.82rem; color: var(--muted); }
+    .parties-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .party-box {
+      background: #f9fafb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .party-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+    .party-box ul {
+      margin: 0;
+      padding-right: 18px;
+      font-size: 0.88rem;
+    }
+    .alert-box {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      color: #78350f;
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 8px;
+      text-align: right;
+      vertical-align: top;
+    }
+    th { background: #f9fafb; color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #ecfdf5;
+      color: var(--ok);
+      border: 1px solid #a7f3d0;
+    }
+    .badge.due {
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>مُذكّر جلسات المحكمة والمستجدات</h1>
+    <div class="actions">
+      <button class="secondary" id="enableNotifBtn">تفعيل إشعارات المتصفح</button>
+      <button class="secondary" id="exportJsonBtn">تصدير JSON</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- القائمة الجانبية: القضايا وإضافة قضية -->
+    <aside>
+      <div class="card" style="margin-bottom: 14px;">
+        <h2>إضافة قضية جديدة</h2>
+        <form id="caseForm">
+          <div class="row">
+            <div>
+              <label>رقم القضية</label>
+              <input name="caseNumber" required placeholder="مثال: 805" />
+            </div>
+            <div>
+              <label>لسنة</label>
+              <input name="caseYear" required placeholder="مثال: 2026" />
+            </div>
+          </div>
+          <label>المحكمة</label>
+          <input name="court" required placeholder="مثال: محكمة..." />
+          <div class="row">
+            <div>
+              <label>رقم الدائرة</label>
+              <input name="circuit" placeholder="مثال: 3" />
+            </div>
+            <div>
+              <label>الجدول رقم</label>
+              <input name="tableNo" placeholder="مثال: مدني / كلي" />
+            </div>
+          </div>
+
+          <div class="section-title">بيانات الأطراف والموكل</div>
+          <label>اسم الموكل</label>
+          <input name="clientName" placeholder="اسم الموكل" />
+
+          <label>المدعون (3 أشخاص)</label>
+          <input name="plaintiff1" placeholder="المدعي الأول" />
+          <input name="plaintiff2" placeholder="المدعي الثاني" />
+          <input name="plaintiff3" placeholder="المدعي الثالث" />
+
+          <label>المدعى عليهم (3 أشخاص)</label>
+          <input name="defendant1" placeholder="المدعى عليه الأول" />
+          <input name="defendant2" placeholder="المدعى عليه الثاني" />
+          <input name="defendant3" placeholder="المدعى عليه الثالث" />
+
+          <button type="submit" style="width: 100%; margin-top: 6px;">حفظ القضية</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>القضايا المسجلة</h2>
+        <div id="casesList"></div>
+      </div>
+    </aside>
+
+    <!-- تفاصيل القضية المختارة وسجل الجلسات -->
+    <main>
+      <div id="remindersBox" class="alert-box" style="display: none;"></div>
+
+      <div class="card" id="caseWorkspace">
+        <p class="meta">اختر قضية من القائمة أو أضف قضية جديدة للبدء.</p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "court_cases_with_parties_v2";
+    let state = loadState();
+    let selectedCaseId = state.cases[0]?.id || null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { cases: [] };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function uid() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    }
+
+    function escapeHtml(str = "") {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    // إضافة قضية
+    document.getElementById("caseForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newCase = {
+        id: uid(),
+        caseNumber: fd.get("caseNumber").trim(),
+        caseYear: fd.get("caseYear").trim(),
+        court: fd.get("court").trim(),
+        circuit: fd.get("circuit").trim(),
+        tableNo: fd.get("tableNo").trim(),
+        clientName: fd.get("clientName").trim(),
+        plaintiffs: [
+          fd.get("plaintiff1").trim(),
+          fd.get("plaintiff2").trim(),
+          fd.get("plaintiff3").trim()
+        ],
+        defendants: [
+          fd.get("defendant1").trim(),
+          fd.get("defendant2").trim(),
+          fd.get("defendant3").trim()
+        ],
+        latestUpdate: "",
+        sessions: []
+      };
+      state.cases.unshift(newCase);
+      selectedCaseId = newCase.id;
+      saveState();
+      e.target.reset();
+      render();
+    });
+
+    // تفعيل إشعارات المتصفح
+    document.getElementById("enableNotifBtn").addEventListener("click", async () => {
+      if (!("Notification" in window)) {
+        alert("المتصفح لا يدعم الإشعارات.");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      alert(perm === "granted" ? "تم تفعيل الإشعارات." : "لم يتم منح صلاحية الإشعارات.");
+    });
+
+    // تصدير نسخة احتياطية
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "court-cases-backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + "T00:00:00");
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function checkReminders() {
+      const upcoming = [];
+      state.cases.forEach((c) => {
+        c.sessions.forEach((s) => {
+          const d = daysUntil(s.date);
+          if (d !== null && d >= 0 && d <= 3) {
+            upcoming.push({ caseObj: c, session: s, days: d });
+          }
+        });
+      });
+
+      const box = document.getElementById("remindersBox");
+      if (!upcoming.length) {
+        box.style.display = "none";
+        return;
+      }
+
+      box.style.display = "block";
+      box.innerHTML =
+        "<strong>تنبيه جلسات قريبة:</strong> " +
+        upcoming
+          .map((u) => {
+            const label = u.days === 0 ? "اليوم" : `بعد ${u.days} يوم`;
+            return `قضية ${escapeHtml(u.caseObj.caseNumber)}/${escapeHtml(u.caseObj.caseYear)} (${label} - رول ${escapeHtml(u.session.rollNo || "-")})`;
+          })
+          .join(" | ");
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        const todaySessions = upcoming.filter((u) => u.days === 0);
+        if (todaySessions.length) {
+          new Notification("تذكير جلسات المحكمة اليوم", {
+            body: `لديك ${todaySessions.length} جلسة مقررة اليوم.`
+          });
+        }
+      }
+    }
+
+    function renderCasesList() {
+      const list = document.getElementById("casesList");
+      if (!state.cases.length) {
+        list.innerHTML = '<p class="meta">لا توجد قضايا بعد.</p>';
+        return;
+      }
+      list.innerHTML = state.cases
+        .map((c) => `
+          <div class="case-item ${c.id === selectedCaseId ? "active" : ""}" onclick="selectCase('${c.id}')">
+            <div><strong>قضية ${escapeHtml(c.caseNumber)} لسنة ${escapeHtml(c.caseYear)}</strong></div>
+            <div class="meta">الموكل: ${escapeHtml(c.clientName || "-")}</div>
+            <div class="meta">${escapeHtml(c.court)} — دائرة: ${escapeHtml(c.circuit || "-")}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    window.selectCase = function (id) {
+      selectedCaseId = id;
+      render();
+    };
+
+    function formatList(arr) {
+      const items = (arr || []).filter(Boolean);
+      if (!items.length) return "<li>غير محدد</li>";
+      return items.map((name) => `<li>${escapeHtml(name)}</li>`).join("");
+    }
+
+    function renderWorkspace() {
+      const ws = document.getElementById("caseWorkspace");
+      const c = state.cases.find((x) => x.id === selectedCaseId);
+      if (!c) {
+        ws.innerHTML = '<p class="meta">اختر قضية من القائمة أو أضف قضية جديدة.</p>';
+        return;
+      }
+
+      const rowsHtml = c.sessions.length
+        ? c.sessions
+            .map((s) => {
+              const d = daysUntil(s.date);
+              let statusBadge = '<span class="badge">مسجلة</span>';
+              if (d === 0) statusBadge = '<span class="badge due">جلسة اليوم</span>';
+              else if (d > 0 && d <= 3) statusBadge = `<span class="badge due">بعد ${d} يوم</span>`;
+              else if (d < 0) statusBadge = '<span class="badge">سابقة</span>';
+
+              return `
+                <tr>
+                  <td>${escapeHtml(s.rollNo)}</td>
+                  <td>${escapeHtml(s.date)}<br/>${statusBadge}</td>
+                  <td>${escapeHtml(s.decision)}</td>
+                  <td>${escapeHtml(s.notes)}</td>
+                  <td><button class="danger" onclick="deleteSession('${c.id}', '${s.id}')">حذف</button></td>
+                </tr>
+              `;
+            })
+            .join("")
+        : '<tr><td colspan="5" class="meta" style="text-align:center;">لا توجد جلسات مسجلة لهذه القضية.</td></tr>';
+
+      ws.innerHTML = `
+        <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <h2 style="margin:0;">قضية رقم ${escapeHtml(c.caseNumber)} لسنة ${escapeHtml(c.caseYear)}</h2>
+            <div class="meta">
+              المحكمة: ${escapeHtml(c.court)} | رقم الدائرة: ${escapeHtml(c.circuit || "-")} | الجدول رقم: ${escapeHtml(c.tableNo || "-")}
+            </div>
+          </div>
+          <button class="danger" onclick="deleteCase('${c.id}')">حذف القضية</button>
+        </div>
+
+        <div class="parties-grid">
+          <div class="party-box">
+            <h3>اسم الموكل</h3>
+            <div>${escapeHtml(c.clientName || "غير محدد")}</div>
+          </div>
+          <div class="party-box">
+            <h3>المدعون</h3>
+            <ul>${formatList(c.plaintiffs)}</ul>
+          </div>
+          <div class="party-box">
+            <h3>المدعى عليهم</h3>
+            <ul>${formatList(c.defendants)}</ul>
+          </div>
+        </div>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;" />
+
+        <label><strong>آخر المستجدات في القضية</strong></label>
+        <textarea id="latestUpdateInput" placeholder="دوّن هنا ملخص آخر المستجدات أو الإعلانات...">${escapeHtml(c.latestUpdate)}</textarea>
+        <button class="warn" onclick="saveLatestUpdate('${c.id}')">حفظ المستجدات</button>
+
+        <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+
+        <h2>إضافة جلسة / إعلان جديد</h2>
+        <form id="sessionForm" onsubmit="addSession(event, '${c.id}')">
+          <div class="row">
+            <div>
+              <label>رقم الرول</label>
+              <input name="rollNo" placeholder="مثال: 12" />
+            </div>
+            <div>
+              <label>تاريخ الجلسة</label>
+              <input type="date" name="date" required />
+            </div>
+          </div>
+          <label>القرار</label>
+          <input name="decision" placeholder="مثال: تأجيل للإعلان / حجز للحكم" />
+          <label>الملاحظات</label>
+          <input name="notes" placeholder="مثال: متابعة إعلان الصحيفة" />
+          <button type="submit">إضافة الجلسة</button>
+        </form>
+
+        <h2 style="margin-top:20px;">سجل الجلسات والقرارات</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الرول</th>
+              <th>تاريخ الجلسات</th>
+              <th>القرار</th>
+              <th>الملاحظات</th>
+              <th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+    }
+
+    window.saveLatestUpdate = function (caseId) {
+      const c = state.cases.find((x) => x.id === caseId);
+      if (!c) return;
+      c.latestUpdate = document.getElementById("latestUpdateInput").value;
+      saveState();
+      alert("تم حفظ آخر المستجدات.");
+    };
+
+    window.addSession = function (e, caseId) {
+      e.preventDefault();
+      const c = state.cases.find((x) => x.id === caseId);
+      if (!c) return;
+      const fd = new FormData(e.target);
+      c.sessions.unshift({
+        id: uid(),
+        rollNo: fd.get("rollNo").trim(),
+        date: fd.get("date"),
+        decision: fd.get("decision").trim(),
+        notes: fd.get("notes").trim()
+      });
+      const dec = fd.get("decision").trim();
+      if (dec) {
+        c.latestUpdate = `جلسة ${fd.get("date")}: ${dec}`;
+      }
+      saveState();
+      render();
+    };
+
+    window.deleteSession = function (caseId, sessionId) {
+      const c = state.cases.find((x) => x.id === caseId);
+      if (!c) return;
+      c.sessions = c.sessions.filter((s) => s.id !== sessionId);
+      saveState();
+      render();
+    };
+
+    window.deleteCase = function (caseId) {
+      if (!confirm("هل أنت متأكد من حذف هذه القضية؟")) return;
+      state.cases = state.cases.filter((c) => c.id !== caseId);
+      selectedCaseId = state.cases[0]?.id || null;
+      saveState();
+      render();
+    };
+
+    function render() {
+      renderCasesList();
+      renderWorkspace();
+      checkReminders();
+    }
+
+    render();
+  </script>
+</body>
+</html>
