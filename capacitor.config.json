@@ -1,5 +1,6 @@
 {
-  "appId": "com.example.courtreminder",
+  "appId": "com.abdelaziz.courtminder",
   "appName": "مُذكّر الجلسات",
-  "webDir": "www"
+  "webDir": "www",
+  "bundledWebRuntime": false
 }
